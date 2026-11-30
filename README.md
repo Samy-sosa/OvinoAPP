@@ -1,4 +1,6 @@
-# OvinoAPP · OviGestión
+# OvinoAPP
+
+OviGestión es el nombre comercial propuesto para OvinoAPP.
 
 Plataforma SaaS en desarrollo para la gestión de ganado ovino. La fase 00 establece la documentación y el método de trabajo. El checkout observado contiene el arranque de Spring Boot y pruebas iniciales de contexto.
 
