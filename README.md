@@ -25,7 +25,7 @@ Plataforma SaaS en desarrollo para la gestión de ganado ovino. La fase 00 estab
 | --- | --- | --- |
 | Inspección documental | `git status --porcelain=v1 --untracked-files=all` | Ejecutado en fase 00. Muestra cambios visibles para Git. |
 | Comprobación del diff | `git diff --check` y `git diff --cached --check` | Usar junto con una inspección explícita de archivos nuevos sin seguimiento. |
-| Verificación backend | `./mvnw verify` o `.\mvnw.cmd verify` en PowerShell | Para una fase autorizada. Requiere Java 21, distribución Maven del wrapper y artefactos disponibles en caché o descarga autorizada. La prueba de contexto usa Testcontainers y requiere Docker accesible e imagen de MySQL disponible. |
+| Verificación backend | `sh ./mvnw verify` o `.\mvnw.cmd verify` en PowerShell | Para una fase autorizada. Requiere Java 21, distribución Maven del wrapper y artefactos disponibles en caché o descarga autorizada. La prueba de contexto usa Testcontainers y requiere Docker accesible e imagen de MySQL disponible. |
 | Compilación sin resolver por red ni ejecutar pruebas | `.\mvnw.cmd -o -DskipTests compile` en PowerShell | Comprobación parcial para una fase autorizada. El wrapper debe estar ya disponible, incluso con `-o`. Los artefactos deben estar en caché. |
 
 La fase 00 registró evidencia documental. Consulta la [bitácora](harness/build-log.md) para saber cuáles comprobaciones se ejecutaron y qué quedó pendiente.
