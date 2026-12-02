@@ -1,0 +1,95 @@
+name: Supply chain
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '19 5 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  java-dependencies:
+    name: OWASP Dependency-Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: microsoft
+          java-version: '21'
+          overwrite-settings: false
+      - name: Scan resolved Maven dependencies
+        run: |
+          status=0
+          sh ./mvnw --batch-mode --no-transfer-progress \
+            org.owasp:dependency-check-maven:13.0.0:check \
+            -DfailBuildOnCVSS=7 -Dformat=JSON -DossIndexAnalyzerEnabled=false \
+            > "$RUNNER_TEMP/dependency-check.log" 2>&1 || status=$?
+          if [[ -s target/dependency-check-report.json ]]; then
+            pwsh -NoProfile -File .github/scripts/Write-ScannerSummary.ps1 \
+              -Scanner DependencyCheck -Report target/dependency-check-report.json \
+              -Destination "$RUNNER_TEMP/dependency-check-summary.tmp"
+            mv "$RUNNER_TEMP/dependency-check-summary.tmp" "$RUNNER_TEMP/dependency-check-summary.json"
+          elif [[ "$status" == 0 ]]; then
+            echo 'Dependency-Check completed without a report.' >&2
+            exit 1
+          fi
+          printf 'Dependency-Check exit code: %s\n' "$status"
+          exit "$status"
+      - name: Dependency summary
+        if: success() || failure()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: java-dependency-check
+          path: ${{ runner.temp }}/dependency-check-summary.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  development-image:
+    name: Trivy MySQL image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Scan Compose image by digest
+        run: |
+          image=$(OVINO_MYSQL_PASSWORD=ci-placeholder \
+            OVINO_MYSQL_ROOT_PASSWORD=ci-root-placeholder \
+            docker compose config --images mysql)
+          if [[ ! "$image" =~ ^mysql@sha256:[0-9a-f]{64}$ ]]; then
+            echo 'Expected a single official MySQL image pinned by digest.' >&2
+            exit 1
+          fi
+          status=0
+          docker run --rm ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            image --image-src remote --platform linux/amd64 --scanners vuln \
+            --severity HIGH,CRITICAL --exit-code 1 --format json "$image" \
+            > "$RUNNER_TEMP/trivy-mysql.json" 2> "$RUNNER_TEMP/trivy-mysql.log" || status=$?
+          if [[ -s "$RUNNER_TEMP/trivy-mysql.json" ]]; then
+            pwsh -NoProfile -File .github/scripts/Write-ScannerSummary.ps1 \
+              -Scanner Trivy -Report "$RUNNER_TEMP/trivy-mysql.json" \
+              -Destination "$RUNNER_TEMP/trivy-mysql-summary.tmp"
+            mv "$RUNNER_TEMP/trivy-mysql-summary.tmp" "$RUNNER_TEMP/trivy-mysql-summary.json"
+          elif [[ "$status" == 0 ]]; then
+            echo 'Trivy completed without a report.' >&2
+            exit 1
+          fi
+          printf 'Trivy exit code: %s\n' "$status"
+          exit "$status"
+      - name: Image vulnerability summary
+        if: success() || failure()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: mysql-image-vulnerabilities
+          path: ${{ runner.temp }}/trivy-mysql-summary.json
+          if-no-files-found: ignore
+          retention-days: 7

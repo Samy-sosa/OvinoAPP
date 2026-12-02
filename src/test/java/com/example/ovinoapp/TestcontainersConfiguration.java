@@ -12,7 +12,9 @@ class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     MySQLContainer mysqlContainer() {
-        return new MySQLContainer(DockerImageName.parse("mysql:latest"));
+        // MySQL 8.4.13.1 LTS, mismo digest que compose.yaml.
+        return new MySQLContainer(DockerImageName.parse(
+                "mysql@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00"));
     }
 
 }

@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    name: Java compile, unit and integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: microsoft
+          java-version: '21'
+          overwrite-settings: false
+      - name: Runtime versions
+        run: |
+          java -version
+          sh ./mvnw --version
+          docker version
+          docker compose version
+      - name: Maven verify (Surefire and Failsafe)
+        run: |
+          status=0
+          sh ./mvnw --batch-mode --no-transfer-progress verify > "$RUNNER_TEMP/maven-verify.log" 2>&1 || status=$?
+          printf 'Maven verify exit code: %s\n' "$status"
+          exit "$status"
+      - name: Summarize tests and coverage
+        id: java_summary
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          ./.github/scripts/Write-JavaQualitySummary.ps1 -ReportRoot target -Destination (Join-Path $env:RUNNER_TEMP 'java-quality.json')
+      - name: Upload test and coverage summary
+        if: (success() || failure()) && steps.java_summary.outcome == 'success'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: java-quality
+          path: ${{ runner.temp }}/java-quality.json
+          if-no-files-found: error
+          retention-days: 7
+
+  secrets:
+    name: Gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history
+        run: |
+          docker run --rm --network none \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/repo,readonly" \
+            --env GIT_CONFIG_COUNT=1 \
+            --env GIT_CONFIG_KEY_0=safe.directory \
+            --env GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --log-opts=--all --redact=100 --no-banner /repo
+
+  static-analysis:
+    name: Semgrep Community Edition
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Scan with local Java and Dart rules
+        run: |
+          status=0
+          docker run --rm --network none --workdir /repo --entrypoint semgrep \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/repo,readonly" \
+            semgrep/semgrep:1.185.0 \
+            scan --config .semgrep.yml --error --strict --quiet --metrics=off \
+            --disable-version-check --json . \
+            > "$RUNNER_TEMP/semgrep.json" 2> "$RUNNER_TEMP/semgrep.log" || status=$?
+          if [[ -s "$RUNNER_TEMP/semgrep.json" ]]; then
+            pwsh -NoProfile -File .github/scripts/Write-ScannerSummary.ps1 \
+              -Scanner Semgrep -Report "$RUNNER_TEMP/semgrep.json" -Destination "$RUNNER_TEMP/semgrep-summary.tmp"
+            mv "$RUNNER_TEMP/semgrep-summary.tmp" "$RUNNER_TEMP/semgrep-summary.json"
+          elif [[ "$status" == 0 ]]; then
+            echo 'Semgrep completed without a report.' >&2
+            exit 1
+          fi
+          printf 'Semgrep exit code: %s\n' "$status"
+          exit "$status"
+      - name: Sanitized analysis report
+        if: success() || failure()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: semgrep-summary
+          path: ${{ runner.temp }}/semgrep-summary.json
+          if-no-files-found: ignore
+          retention-days: 7
