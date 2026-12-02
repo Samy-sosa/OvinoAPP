@@ -8,4 +8,6 @@
 
 **Decisión y consecuencias.** Usar monolito modular con APIs de módulo, propiedad de datos y dependencias acíclicas. Cada nuevo límite requiere acordar su responsabilidad y contrato. Evaluar Spring Modulith tras comprobar su compatibilidad con Java 21 y Spring Boot 4.0.10.
 
-**Verificación pendiente.** Documentar versiones compatibles y ejecutar una comprobación reproducible de dependencias y ciclos cuando exista una estructura modular. Véanse [arquitectura](../architecture/README.md) y [plan de fase 01](../../PLANS.md).
+**Línea base 02.1.** Spring Modulith 2.0.10 es el candidato porque su publicación oficial declara el uso de Spring Boot 4.0.10. Su incorporación y prueba se difieren hasta contar con módulos de negocio y dependencias que verificar. [Publicación oficial de Spring Modulith 2.0.10](https://github.com/spring-projects/spring-modulith/releases/tag/2.0.10)
+
+**Verificación pendiente.** Documentar versiones compatibles y ejecutar una comprobación reproducible de dependencias y ciclos cuando exista una estructura modular. Véanse [arquitectura](../architecture/README.md) y [plan de fase 02](../../PLANS.md).

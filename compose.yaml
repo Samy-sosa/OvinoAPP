@@ -1,10 +1,12 @@
 services:
   mysql:
-    image: 'mysql:latest'
+    # MySQL 8.4.13.1 LTS en Docker Official Images.
+    image: 'mysql@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00'
     environment:
-      - 'MYSQL_DATABASE=mydatabase'
-      - 'MYSQL_PASSWORD=secret'
-      - 'MYSQL_ROOT_PASSWORD=verysecret'
-      - 'MYSQL_USER=myuser'
+      MYSQL_DATABASE: ovinoapp
+      MYSQL_USER: ovinoapp
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_PASSWORD: "${OVINO_MYSQL_PASSWORD:?Define OVINO_MYSQL_PASSWORD en .env}"
+      MYSQL_ROOT_PASSWORD: "${OVINO_MYSQL_ROOT_PASSWORD:?Define OVINO_MYSQL_ROOT_PASSWORD en .env}"
     ports:
-      - '3306'
+      - "127.0.0.1:${OVINO_MYSQL_PORT:-3306}:3306"

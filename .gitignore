@@ -28,6 +28,64 @@ target/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
+!/harness/build/
+/harness/build/*
+!/harness/build/README.md
 
 ### VS Code ###
 .vscode/
+
+# Variables de desarrollo y plantilla de ejemplo
+.env
+.env.*
+!.env.example
+.envrc
+.envrc.*
+
+# Claves privadas y almacenes que pueden contenerlas
+*.pem
+*.key
+*.p8
+*.pkcs8
+*.p12
+*.pfx
+*.pkcs12
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+
+# Credenciales y configuración personal
+.aws/
+.ssh/
+.docker/config.json
+.netrc
+_netrc
+.git-credentials
+.gitcookies
+.npmrc
+.pypirc
+.htpasswd
+auth.json
+credentials.json
+/.codex/*
+!/.codex/config.toml
+!/.codex/agents/
+/.codex/agents/*
+!/.codex/agents/architect.toml
+!/.codex/agents/backend_engineer.toml
+!/.codex/agents/devsecops_engineer.toml
+!/.codex/agents/mobile_engineer.toml
+!/.codex/agents/qa_reviewer.toml
+!/.codex/agents/security_engineer.toml
+
+# Salidas locales de diagnóstico
+*.log
+*.log.*
+logs/
+*.hprof

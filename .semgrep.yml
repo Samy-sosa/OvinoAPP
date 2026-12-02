@@ -1,0 +1,12 @@
+rules:
+  - id: ovino-java-runtime-exec
+    languages: [java]
+    message: Review host command execution and its inputs before introducing it.
+    severity: ERROR
+    pattern: Runtime.getRuntime().exec(...)
+
+  - id: ovino-dart-accept-all-certificates
+    languages: [dart]
+    message: Preserve TLS certificate validation for the HTTP client.
+    severity: ERROR
+    pattern-regex: '(?s)\.badCertificateCallback\s*=\s*\([^)]*\)\s*(?:=>\s*true\s*;|\{\s*return\s+true\s*;\s*\})'
