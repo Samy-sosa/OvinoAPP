@@ -230,3 +230,13 @@ Tras autorizar el commit, revisar el índice con la lista explícita del [invent
 El 2 de diciembre de 2026, el responsable de OvinoAPP confirmó que Brave Mode está desactivado en IntelliJ IDEA y que los dos valores históricos se usaron exclusivamente en pruebas locales. Para F001-05, autorizó conservar `7c4f2d0` y `50ff620`, incluido el merge existente. La decisión es actual. La aprobación previa del índice y del cierre del merge queda sin constancia histórica.
 
 El mismo encargo autoriza preparar el índice con las 46 rutas auditadas, crear `ci: establish DevSecOps baseline`, publicar `infra/fase-02-1` en `Samy-sosa/OvinoAPP`, abrir un PR en borrador hacia `main` y activar y verificar GitHub Actions. La autorización excluye el push directo a `main`, el force push, la fusión automática y la desactivación de controles. La verificación del índice y la ejecución remota se registran en esta bitácora conforme al [flujo de revisión](code_review/README.md).
+
+#### Publicación y controles remotos
+
+| Control | Resultado observado |
+| --- | --- |
+| Origen e índice | Lectura y publicación usan `https://github.com/Samy-sosa/OvinoAPP.git`. Se cambió de `main` a `infra/fase-02-1`, ambas en `7c4f2d0`. El índice coincidió con las 46 rutas auditadas: 30 altas, 15 modificaciones y una baja. `git diff --cached --check` terminó correctamente. |
+| Secretos | El Gitleaks previo registró cero hallazgos. La inspección del índice preparado corroboró los dos campos vacíos de `.env.example`, la exclusión de archivos sensibles y cero coincidencias para los patrones acotados de tokens y claves privadas. Las confirmaciones del responsable quedaron en los dos registros del harness incluidos en el commit. Context7 seguía desactivado. |
+| Commit y push | Commit `8c369983007ff9df86b797a02f3471be17c04a77` con el mensaje autorizado. `git push -u origin infra/fase-02-1` publicó una rama nueva y estableció su seguimiento. El `main` remoto consultado seguía en `7df90cc18a9386c916382ab5322f41a94ce0a45b`. |
+| PR y Actions | GitHub confirmó `draft=true`, base `main` y el SHA publicado en el [PR #1](https://github.com/Samy-sosa/OvinoAPP/pull/1). El endpoint de permisos devolvió `enabled=true` y `allowed_actions=all`. El evento `pull_request` puede iniciar los workflows con esa configuración. |
+| Protecciones de `main` | La API autenticada devolvió `protected=false`, cero reglas efectivas y HTTP 404 para la protección clásica. Queda pendiente aplicar y verificar la política de revisión, los cinco checks y las restricciones de actualización, force push y borrado. La política del repositorio requiere aprobación específica para realizar este cambio. [Reglas de GitHub](https://docs.github.com/en/rest/repos/rules#get-rules-for-a-branch) |
