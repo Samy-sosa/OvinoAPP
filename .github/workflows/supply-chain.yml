@@ -28,18 +28,34 @@ jobs:
       - name: Scan resolved Maven dependencies
         run: |
           status=0
+          scan_log="$RUNNER_TEMP/dependency-check.log"
           sh ./mvnw --batch-mode --no-transfer-progress \
             org.owasp:dependency-check-maven:13.0.0:check \
             -DfailBuildOnCVSS=7 -Dformat=JSON -DossIndexAnalyzerEnabled=false \
-            > "$RUNNER_TEMP/dependency-check.log" 2>&1 || status=$?
+            > "$scan_log" 2>&1 || status=$?
+          if grep -Fq 'the NVD returned a 403 or 404 error' "$scan_log"; then
+            echo 'NVD access: rejected (403 or 404)'
+          elif grep -Eq 'Error updating the NVD Data|Exception processing NVD API Results' "$scan_log"; then
+            echo 'NVD access: update failed'
+          elif grep -Eq 'NVD API has [0-9,]+ records in this update' "$scan_log"; then
+            echo 'NVD access: response received'
+          else
+            echo 'NVD access: unconfirmed'
+          fi
+          grep -Eo 'Check for updates complete \([0-9]+ ms\)' "$scan_log" || true
           if [[ -s target/dependency-check-report.json ]]; then
             pwsh -NoProfile -File .github/scripts/Write-ScannerSummary.ps1 \
               -Scanner DependencyCheck -Report target/dependency-check-report.json \
               -Destination "$RUNNER_TEMP/dependency-check-summary.tmp"
             mv "$RUNNER_TEMP/dependency-check-summary.tmp" "$RUNNER_TEMP/dependency-check-summary.json"
-          elif [[ "$status" == 0 ]]; then
-            echo 'Dependency-Check completed without a report.' >&2
-            exit 1
+          else
+            if grep -Eq 'PluginResolutionException|DependencyResolutionException|Could not resolve dependencies' "$scan_log"; then
+              echo 'Dependency-Check diagnostic: Maven resolution failed.' >&2
+            fi
+            echo 'Dependency-Check produced no report.' >&2
+            if [[ "$status" == 0 ]]; then
+              status=1
+            fi
           fi
           printf 'Dependency-Check exit code: %s\n' "$status"
           exit "$status"
